@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Планировщик недели</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #050816;
+        --bg-elevated: #0b1020;
+        --bg-elevated-soft: #11172a;
+        --border-subtle: #2a3553;
+        --accent: #6366f1;
+        --accent-soft: rgba(99, 102, 241, 0.12);
+        --accent-strong: rgba(129, 140, 248, 0.9);
+        --text: #e5e7eb;
+        --text-soft: #9ca3af;
+        --danger: #f97373;
+        --success: #22c55e;
+        --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.75);
+        --radius-lg: 18px;
+        --radius-md: 12px;
+        --radius-sm: 8px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+          "Segoe UI", sans-serif;
+        background: radial-gradient(circle at top left, #1f2937 0, #020617 45%)
+            fixed,
+          radial-gradient(circle at bottom right, #0f172a 0, #020617 55%) fixed;
+        color: var(--text);
+        padding: 24px 18px 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .app-shell {
+        max-width: 1400px;
+        margin: 0 auto;
+        width: 100%;
+      }
+
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+      }
+
+      .title {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .title h1 {
+        margin: 0;
+        font-size: 24px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        font-weight: 650;
+      }
+
+      .title small {
+        color: var(--text-soft);
+        font-size: 12px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .pill {
+        padding: 4px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: linear-gradient(
+          135deg,
+          rgba(15, 23, 42, 0.9),
+          rgba(15, 23, 42, 0.35)
+        );
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        color: var(--text-soft);
+      }
+
+      .pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: radial-gradient(circle, var(--accent), transparent 65%);
+        box-shadow: 0 0 10px rgba(129, 140, 248, 0.9);
+      }
+
+      .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 11px;
+        color: var(--text-soft);
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--success);
+        box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+      }
+
+      .week-selector {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(15, 23, 42, 0.9);
+        color: var(--text-soft);
+        font-size: 12px;
+      }
+
+      .week-selector button {
+        border: none;
+        background: transparent;
+        color: var(--text-soft);
+        cursor: pointer;
+        padding: 0 4px;
+        font-size: 16px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+      }
+
+      .week-selector button:hover {
+        color: var(--accent-strong);
+        background: rgba(15, 23, 42, 0.9);
+      }
+
+      .week-label-main {
+        color: var(--text);
+        font-size: 12px;
+      }
+
+      .week-label-sub {
+        font-size: 11px;
+        color: var(--text-soft);
+      }
+
+      main {
+        background: radial-gradient(circle at top left, #1e293b 0, #020617 55%);
+        border-radius: 26px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        box-shadow: var(--shadow-soft);
+        padding: 14px 14px 18px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      @media (max-width: 1100px) {
+        .grid {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 860px) {
+        main {
+          padding: 12px;
+        }
+        .grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 600px) {
+        body {
+          padding: 18px 12px 22px;
+        }
+
+        header {
+          align-items: flex-start;
+        }
+
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      .day-column {
+        background: radial-gradient(
+            circle at top,
+            rgba(148, 163, 184, 0.32),
+            transparent 46%
+          ),
+          rgba(15, 23, 42, 0.96);
+        border-radius: 22px;
+        padding: 12px 11px 12px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        backdrop-filter: blur(26px);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 280px;
+      }
+
+      .day-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+        gap: 4px;
+      }
+
+      .day-name {
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .day-date {
+        font-size: 11px;
+        color: var(--text-soft);
+      }
+
+      .day-today-pill {
+        font-size: 10px;
+        color: var(--accent-strong);
+        border-radius: 999px;
+        border: 1px solid rgba(129, 140, 248, 0.75);
+        padding: 2px 6px;
+        background: rgba(30, 64, 175, 0.42);
+      }
+
+      .section {
+        border-radius: var(--radius-md);
+        padding: 8px 7px 7px;
+        background: radial-gradient(
+            circle at top left,
+            rgba(148, 163, 184, 0.18),
+            transparent 55%
+          ),
+          rgb(15, 23, 42);
+        border: 1px solid rgba(30, 64, 175, 0.6);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .section.secondary {
+        border-color: rgba(148, 163, 184, 0.5);
+        background: linear-gradient(
+          145deg,
+          rgba(15, 23, 42, 0.98),
+          rgba(15, 23, 42, 0.9)
+        );
+      }
+
+      .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 1px;
+      }
+
+      .section-title {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-soft);
+      }
+
+      .chip {
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        color: var(--text-soft);
+      }
+
+      .posting-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+      }
+
+      .posting-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        justify-content: space-between;
+        padding: 2px 2px 0;
+      }
+
+      .posting-btn {
+        position: relative;
+        width: 64px;
+        height: 64px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: rgba(75, 85, 99, 0.55);
+        color: rgba(15, 23, 42, 0.95);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        user-select: none;
+        transition: transform 120ms ease, filter 120ms ease,
+          box-shadow 120ms ease, background 120ms ease;
+      }
+
+      .posting-btn:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.05);
+      }
+
+      .posting-btn.active {
+        background: linear-gradient(
+          135deg,
+          rgba(129, 140, 248, 0.98),
+          rgba(99, 102, 241, 0.95)
+        );
+        border-color: rgba(129, 140, 248, 0.9);
+        color: #ffffff;
+        box-shadow: 0 0 18px rgba(129, 140, 248, 0.35);
+      }
+
+      .posting-icon {
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .posting-icon svg {
+        width: 100%;
+        height: 100%;
+        fill: currentColor;
+      }
+
+      .posting-badge {
+        position: absolute;
+        top: -9px;
+        left: -10px;
+        width: 28px;
+        height: 28px;
+        border-radius: 999px;
+        background: #ffffff;
+        color: #111827;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      }
+
+      .posting-btn.active .posting-badge {
+        display: flex;
+      }
+
+      .posting-count-input {
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: transparent;
+        outline: none;
+        color: #111827;
+        font-size: 12px;
+        font-weight: 800;
+        text-align: center;
+        padding: 0;
+        margin: 0;
+        border-radius: 999px;
+        appearance: textfield;
+        -webkit-appearance: textfield;
+        -moz-appearance: textfield;
+      }
+
+      .posting-count-input::-webkit-outer-spin-button,
+      .posting-count-input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+
+      .checkbox-pill {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.45);
+        font-size: 11px;
+        color: var(--text-soft);
+        background: radial-gradient(
+            circle at top,
+            rgba(148, 163, 184, 0.22),
+            transparent 55%
+          ),
+          rgba(15, 23, 42, 0.98);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .checkbox-pill input {
+        width: 13px;
+        height: 13px;
+        margin: 0;
+        accent-color: var(--accent);
+      }
+
+      .checkbox-pill.checked {
+        border-color: rgba(129, 140, 248, 0.9);
+        background: linear-gradient(
+          135deg,
+          rgba(37, 99, 235, 0.9),
+          rgba(30, 64, 175, 0.95)
+        );
+        color: #e5e7eb;
+        box-shadow: 0 0 12px rgba(129, 140, 248, 0.8);
+      }
+
+      .checkbox-pill.checked input {
+        filter: drop-shadow(0 0 6px rgba(199, 210, 254, 1));
+      }
+
+      .tasks {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .tasks-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 140px;
+        overflow-y: auto;
+      }
+
+      .task-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(71, 85, 105, 0.9);
+        background: rgba(15, 23, 42, 0.9);
+        font-size: 11px;
+      }
+
+      .task-item.completed {
+        opacity: 0.7;
+        border-style: dashed;
+      }
+
+      .task-item input[type="checkbox"] {
+        width: 13px;
+        height: 13px;
+        margin: 0;
+        accent-color: var(--accent);
+      }
+
+      .task-label {
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .task-label.completed {
+        text-decoration: line-through;
+        color: var(--text-soft);
+      }
+
+      .task-delete {
+        border: none;
+        background: transparent;
+        color: rgba(248, 113, 113, 0.85);
+        font-size: 14px;
+        cursor: pointer;
+        padding: 0 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .task-delete:hover {
+        color: #fecaca;
+      }
+
+      .task-input-row {
+        display: flex;
+        gap: 4px;
+        margin-top: 2px;
+      }
+
+      .task-input-row input {
+        flex: 1;
+        padding: 4px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(75, 85, 99, 0.9);
+        background: rgba(15, 23, 42, 0.95);
+        color: var(--text);
+        font-size: 11px;
+        outline: none;
+      }
+
+      .task-input-row input::placeholder {
+        color: rgba(148, 163, 184, 0.7);
+      }
+
+      .task-input-row button {
+        border-radius: 999px;
+        border: none;
+        padding: 0 9px;
+        font-size: 11px;
+        cursor: pointer;
+        background: linear-gradient(
+          135deg,
+          rgba(129, 140, 248, 0.95),
+          rgba(59, 130, 246, 0.98)
+        );
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+      }
+
+      .task-input-row button:hover {
+        filter: brightness(1.08);
+      }
+
+      .hours {
+        margin-top: 4px;
+        padding-top: 5px;
+        border-top: 1px dashed rgba(75, 85, 99, 0.9);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .hours-title {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--text-soft);
+      }
+
+      .hours-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+      }
+
+      .hours-field {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        padding: 2px 5px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.95);
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        cursor: text;
+      }
+
+      .hours-field label {
+        font-size: 10px;
+        color: var(--text-soft);
+        cursor: pointer;
+      }
+
+      .hours-field input {
+        flex: 1;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 10px;
+        text-align: right;
+        cursor: text;
+      }
+
+      .hours-field input::-webkit-outer-spin-button,
+      .hours-field input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+      }
+
+      .hours-field input[type="number"] {
+        appearance: textfield;
+        -webkit-appearance: textfield;
+        -moz-appearance: textfield;
+      }
+
+      footer {
+        margin-top: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: center;
+        color: var(--text-soft);
+        font-size: 11px;
+      }
+
+      .supabase-note {
+        opacity: 0.8;
+      }
+
+      .error-banner {
+        display: none;
+        margin-top: 6px;
+        padding: 6px 9px;
+        border-radius: 999px;
+        border: 1px solid rgba(248, 113, 113, 0.8);
+        background: rgba(127, 29, 29, 0.45);
+        color: #fee2e2;
+        font-size: 11px;
+      }
+
+      .error-banner.visible {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .error-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--danger);
+        box-shadow: 0 0 10px rgba(248, 113, 113, 0.9);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header>
+        <div class="title">
+          <h1>Планировщик недели</h1>
+          <small>Постинг • Контент • Клиенты • Часы</small>
+        </div>
+        <div class="controls">
+          <div class="pill">
+            <span class="pill-dot"></span>
+            <span>Автосохранение в Supabase</span>
+          </div>
+          <div class="status-indicator" id="save-status">
+            <span class="status-dot"></span>
+            <span>Все изменения сохранены</span>
+          </div>
+          <div class="week-selector" id="week-selector">
+            <button type="button" data-shift="-1" aria-label="Предыдущая неделя">
+              ‹
+            </button>
+            <div>
+              <div class="week-label-main" id="week-label-main"></div>
+              <div class="week-label-sub" id="week-label-sub"></div>
+            </div>
+            <button type="button" data-shift="1" aria-label="Следующая неделя">
+              ›
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <div class="grid" id="week-grid"></div>
+      </main>
+
+      <footer>
+        <div>
+          <span class="supabase-note"
+            >Данные недели хранятся в таблице Supabase (JSON по неделе).</span
+          >
+        </div>
+        <div class="error-banner" id="error-banner">
+          <span class="error-dot"></span>
+          <span id="error-text"></span>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Supabase JS v2 via CDN (UMD) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script>
+      // ==== НАСТРОЙКА SUPABASE ====
+      // Замените ПЕРЕМЕННЫЕ ниже на свои значения из проекта Supabase.
+      const SUPABASE_URL = "https://vpcdwlpwwpwnoaprxuka.supabase.co";
+      const SUPABASE_ANON_KEY =
+        "sb_publishable_PP9_Cr-I8ak3OCgzZaTrPw_1kGfeFH9";
+
+      // Имя таблицы и поля в Supabase.
+      const TABLE_NAME = "weekly_plans";
+      // Структура таблицы:
+      // id (text, primary key) — идентификатор недели, например "2026-W13"
+      // data (jsonb) — полное состояние недели
+
+      // Отдельный клиент, чтобы не конфликтовать с глобальной переменной supabase из UMD-бандла
+      const sbClient =
+        typeof window.supabase !== "undefined"
+          ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+          : null;
+
+      // ==== ВНУТРЕННЕЕ СОСТОЯНИЕ ====
+      const dayOrder = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+      const dayNames = {
+        mon: "Пн",
+        tue: "Вт",
+        wed: "Ср",
+        thu: "Чт",
+        fri: "Пт",
+        sat: "Сб",
+        sun: "Вс",
+      };
+
+      const postingKeys = [
+        { key: "tiktok", label: "TikTok" },
+        { key: "shorts", label: "YouTube Shorts" },
+        { key: "reels", label: "Reels" },
+        { key: "vk", label: "VK Клипы" },
+      ];
+
+      function getPostingIconSvg(pKey) {
+        switch (pKey) {
+          case "tiktok":
+            // Упрощенная иконка ноты (не копия 1-в-1, но близко по стилю)
+            return `<svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 3h3v2.2c-1.1 0-2.1-.4-3-1V14.2c0 3-2.4 5.3-5.3 5.3S3.4 17.3 3.4 14.3c0-3 2.4-5.3 5.3-5.3.5 0 1 .1 1.5.2V12c-.4-.2-.9-.3-1.4-.3-1.7 0-3.1 1.4-3.1 3.1 0 1.7 1.4 3.1 3.1 3.1s3.1-1.4 3.1-3.1V3z"/>
+            </svg>`;
+          case "shorts":
+            return `<svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 7.5c0-.8.9-1.2 1.6-.7l8.1 5.6c.6.4.6 1.3 0 1.7l-8.1 5.6c-.7.5-1.6.1-1.6-.7V7.5z" />
+              <path d="M4 6.5C4 5.1 5.1 4 6.5 4h11C18.9 4 20 5.1 20 6.5v11c0 1.4-1.1 2.5-2.5 2.5h-11C5.1 20 4 18.9 4 17.5v-11z" opacity="0.35"/>
+            </svg>`;
+          case "reels":
+            return `<svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 4c4.4 0 8 3.6 8 8s-3.6 8-8 8-8-3.6-8-8 3.6-8 8-8z" opacity="0.35"/>
+              <path d="M10 9.2v5.6c0 .8.9 1.3 1.6.8l4.8-2.8c.7-.4.7-1.4 0-1.8l-4.8-2.8c-.7-.4-1.6 0-1.6.8z"/>
+              <path d="M8 6.4c1.3-1.1 2.9-1.7 4.7-1.7" opacity="0.65"/>
+            </svg>`;
+          case "vk":
+            return `<svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4.5 7.5h3.2c.2 1.7.8 3.5 1.9 5.2.3.4.6.7 1 1V7.5h3.2v9H10c-1.2 0-2.2-.5-3-1.4-.8-.9-1.4-2-1.8-3.3-.4-1.1-.6-2.2-.7-3.3z"/>
+              <path d="M18.7 7.5h1.8c.1 0 .2.1.2.2v.1c-1.2 2-2.8 3.9-4.6 5.5.7 1 1.7 2 2.8 2.9v.1c0 .1-.1.2-.2.2h-1.8c-2 0-3.6-1.4-4.4-3.2V7.7c0-.1.1-.2.2-.2h1.8c.1 0 .2.1.2.2v5.1c.2.4.5.7.9 1 .3-.3.6-.6.8-1V7.7c0-.1.1-.2.2-.2z" opacity="0.35"/>
+            </svg>`;
+          default:
+            return `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>`;
+        }
+      }
+
+      let currentWeekStart = getMonday(new Date());
+      let state = null;
+      let saveTimer = null;
+      let isSaving = false;
+
+      const gridEl = document.getElementById("week-grid");
+      const weekLabelMainEl = document.getElementById("week-label-main");
+      const weekLabelSubEl = document.getElementById("week-label-sub");
+      const saveStatusEl = document.getElementById("save-status");
+      const errorBannerEl = document.getElementById("error-banner");
+      const errorTextEl = document.getElementById("error-text");
+
+      function getMonday(date) {
+        const d = new Date(date);
+        const day = d.getDay(); // 0..6, 0 = воскресенье
+        const diff = (day === 0 ? -6 : 1) - day;
+        d.setDate(d.getDate() + diff);
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+
+      function formatDate(date) {
+        return date.toLocaleDateString("ru-RU", {
+          day: "2-digit",
+          month: "2-digit",
+        });
+      }
+
+      function getWeekId(monday) {
+        const year = monday.getFullYear();
+        const oneJan = new Date(year, 0, 1);
+        const diff =
+          (monday.valueOf() -
+            oneJan.valueOf() +
+            (oneJan.getTimezoneOffset() - monday.getTimezoneOffset()) *
+              60 *
+              1000) /
+          86400000;
+        const week = Math.ceil((diff + oneJan.getDay() + 1) / 7);
+        const weekStr = String(week).padStart(2, "0");
+        return `${year}-W${weekStr}`;
+      }
+
+      function isSameDay(a, b) {
+        return (
+          a.getFullYear() === b.getFullYear() &&
+          a.getMonth() === b.getMonth() &&
+          a.getDate() === b.getDate()
+        );
+      }
+
+      function baseDayState() {
+        return {
+          posting: {
+            tiktok: false,
+            shorts: false,
+            reels: false,
+            vk: false,
+          },
+          postingCounts: {
+            tiktok: "",
+            shorts: "",
+            reels: "",
+            vk: "",
+          },
+          contentTasks: [],
+          clientTasks: [],
+          hours: {
+            posting: "",
+            content: "",
+            clients: "",
+          },
+        };
+      }
+
+      function baseWeekState(weekId, monday) {
+        const days = {};
+        dayOrder.forEach((key, i) => {
+          days[key] = {
+            ...baseDayState(),
+            date: new Date(monday.getTime() + i * 86400000).toISOString(),
+          };
+        });
+        return {
+          id: weekId,
+          monday: monday.toISOString(),
+          days,
+        };
+      }
+
+      function setSaveStatus(text, variant) {
+        const textEl = saveStatusEl.querySelector("span:nth-child(2)");
+        const dotEl = saveStatusEl.querySelector(".status-dot");
+        textEl.textContent = text;
+
+        if (variant === "saving") {
+          dotEl.style.background = "#facc15";
+          dotEl.style.boxShadow = "0 0 10px rgba(250, 204, 21, 0.9)";
+        } else if (variant === "error") {
+          dotEl.style.background = "#f97373";
+          dotEl.style.boxShadow = "0 0 10px rgba(248, 113, 113, 0.9)";
+        } else {
+          dotEl.style.background = "#22c55e";
+          dotEl.style.boxShadow = "0 0 10px rgba(34, 197, 94, 0.9)";
+        }
+      }
+
+      function showError(message) {
+        errorTextEl.textContent = message;
+        errorBannerEl.classList.add("visible");
+        setSaveStatus("Ошибка сохранения", "error");
+      }
+
+      function clearError() {
+        errorBannerEl.classList.remove("visible");
+        errorTextEl.textContent = "";
+      }
+
+      async function loadWeek(weekStart) {
+        if (!sbClient || !SUPABASE_URL.startsWith("https://")) {
+          // Supabase не настроен — просто работаем локально в памяти.
+          const id = getWeekId(weekStart);
+          state = baseWeekState(id, weekStart);
+          renderWeek();
+          setSaveStatus("Supabase не настроен — локальный режим", "error");
+          showError(
+            "Укажите SUPABASE_URL и SUPABASE_ANON_KEY в коде, чтобы включить сохранение."
+          );
+          return;
+        }
+
+        clearError();
+        setSaveStatus("Загрузка из Supabase…", "saving");
+        const id = getWeekId(weekStart);
+
+        try {
+          const { data, error } = await sbClient
+            .from(TABLE_NAME)
+            .select("data")
+            .eq("id", id)
+            .maybeSingle();
+
+          if (error && error.code !== "PGRST116") {
+            console.error(error);
+            showError("Не удалось загрузить данные недели.");
+            state = baseWeekState(id, weekStart);
+          } else if (!data) {
+            state = baseWeekState(id, weekStart);
+          } else {
+            state = data.data || baseWeekState(id, weekStart);
+          }
+        } catch (e) {
+          console.error(e);
+          showError("Ошибка сети при загрузке недели.");
+          state = baseWeekState(id, weekStart);
+        }
+
+        renderWeek();
+        setSaveStatus("Все изменения сохранены", "ok");
+      }
+
+      function scheduleSave() {
+        if (!sbClient || !SUPABASE_URL.startsWith("https://")) {
+          return;
+        }
+        clearError();
+        if (saveTimer) {
+          clearTimeout(saveTimer);
+        }
+        setSaveStatus("Сохраняем…", "saving");
+        saveTimer = setTimeout(persistWeek, 600);
+      }
+
+      async function persistWeek() {
+        if (!state || !sbClient) return;
+        isSaving = true;
+        setSaveStatus("Сохраняем…", "saving");
+        const payload = {
+          id: state.id,
+          data: state,
+        };
+
+        try {
+          const { error } = await sbClient.from(TABLE_NAME).upsert(payload, {
+            onConflict: "id",
+          });
+          if (error) {
+            console.error(error);
+            showError("Не удалось сохранить изменения.");
+          } else {
+            clearError();
+            setSaveStatus("Все изменения сохранены", "ok");
+          }
+        } catch (e) {
+          console.error(e);
+          showError("Ошибка сети при сохранении.");
+        } finally {
+          isSaving = false;
+        }
+      }
+
+      function renderWeek() {
+        if (!state) return;
+        const monday = new Date(state.monday);
+        const sunday = new Date(monday.getTime() + 6 * 86400000);
+        weekLabelMainEl.textContent = `Неделя ${getWeekId(monday)}`;
+        weekLabelSubEl.textContent = `${formatDate(
+          monday
+        )} — ${formatDate(sunday)}`;
+
+        gridEl.innerHTML = "";
+        const today = new Date();
+
+        dayOrder.forEach((key, index) => {
+          const dayState = state.days[key] || baseDayState();
+          const dayDate = dayState.date
+            ? new Date(dayState.date)
+            : new Date(monday.getTime() + index * 86400000);
+
+          const col = document.createElement("div");
+          col.className = "day-column";
+          col.dataset.dayKey = key;
+
+          const header = document.createElement("div");
+          header.className = "day-header";
+
+          const left = document.createElement("div");
+          left.innerHTML = `
+            <div class="day-name">${dayNames[key]}</div>
+            <div class="day-date">${formatDate(dayDate)}</div>
+          `;
+          header.appendChild(left);
+
+          if (isSameDay(dayDate, today)) {
+            const todayPill = document.createElement("div");
+            todayPill.className = "day-today-pill";
+            todayPill.textContent = "Сегодня";
+            header.appendChild(todayPill);
+          }
+
+          col.appendChild(header);
+
+          // Постинг
+          const postingSection = document.createElement("section");
+          postingSection.className = "section";
+          postingSection.innerHTML = `
+            <div class="section-header">
+              <div class="section-title">Постинг</div>
+              <div class="chip">Площадки</div>
+            </div>
+          `;
+          const postingButtons = document.createElement("div");
+          postingButtons.className = "posting-buttons";
+
+          postingKeys.forEach(({ key: pKey }) => {
+            const isPosted = !!dayState.posting[pKey];
+            const rawCount =
+              dayState.postingCounts && dayState.postingCounts[pKey] !== undefined
+                ? dayState.postingCounts[pKey]
+                : "";
+
+            const countValue =
+              isPosted && (rawCount === "" || rawCount === null || rawCount === undefined)
+                ? 1
+                : rawCount;
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "posting-btn";
+            if (isPosted) btn.classList.add("active");
+            btn.dataset.postingKey = pKey;
+            btn.title = pKey;
+
+            const iconWrap = document.createElement("div");
+            iconWrap.className = "posting-icon";
+            iconWrap.innerHTML = getPostingIconSvg(pKey);
+            btn.appendChild(iconWrap);
+
+            const badge = document.createElement("div");
+            badge.className = "posting-badge";
+
+            const countInput = document.createElement("input");
+            countInput.className = "posting-count-input";
+            countInput.type = "number";
+            countInput.min = "0";
+            countInput.step = "1";
+            countInput.value =
+              isPosted && countValue !== "" && countValue !== null && countValue !== undefined
+                ? countValue
+                : "";
+            countInput.placeholder = "0";
+
+            // Чтобы ввод цифр не триггерил переключение “выложено/не выложено”.
+            countInput.addEventListener("mousedown", (e) => e.stopPropagation());
+            countInput.addEventListener("click", (e) => e.stopPropagation());
+            countInput.addEventListener("input", () => {
+              const raw = countInput.value;
+              const next =
+                raw === ""
+                  ? ""
+                  : Number.isFinite(Number(raw))
+                    ? String(Number(raw))
+                    : "";
+
+              if (!dayState.postingCounts) dayState.postingCounts = {};
+              dayState.postingCounts[pKey] = next;
+
+              // Логика: есть количество (>0) => отмечаем выложено, иначе снимаем.
+              const asNum = next === "" ? 0 : Number(next);
+              dayState.posting[pKey] = asNum > 0;
+
+              if (dayState.posting[pKey]) {
+                if (!next || Number(next) <= 0) dayState.postingCounts[pKey] = "1";
+                btn.classList.add("active");
+              } else {
+                btn.classList.remove("active");
+              }
+
+              state.days[key] = dayState;
+              scheduleSave();
+            });
+
+            badge.appendChild(countInput);
+            btn.appendChild(badge);
+
+            btn.addEventListener("click", () => {
+              const nextPosted = !dayState.posting[pKey];
+              dayState.posting[pKey] = nextPosted;
+              if (!dayState.postingCounts) dayState.postingCounts = {};
+
+              if (nextPosted) {
+                const existing = dayState.postingCounts[pKey];
+                const asNum =
+                  existing === "" || existing === null || existing === undefined
+                    ? 0
+                    : Number(existing);
+                dayState.postingCounts[pKey] = asNum > 0 ? String(asNum) : "1";
+                btn.classList.add("active");
+                countInput.value = dayState.postingCounts[pKey];
+              } else {
+                dayState.postingCounts[pKey] = "";
+                btn.classList.remove("active");
+                countInput.value = "";
+              }
+
+              state.days[key] = dayState;
+              scheduleSave();
+            });
+
+            postingButtons.appendChild(btn);
+          });
+
+          postingSection.appendChild(postingButtons);
+          col.appendChild(postingSection);
+
+          // Контент
+          col.appendChild(
+            createTasksSection(
+              "Контент",
+              "контент",
+              dayState.contentTasks || [],
+              (tasks) => {
+                dayState.contentTasks = tasks;
+                state.days[key] = dayState;
+                scheduleSave();
+              }
+            )
+          );
+
+          // Клиенты
+          col.appendChild(
+            createTasksSection(
+              "Клиенты",
+              "клиенты",
+              dayState.clientTasks || [],
+              (tasks) => {
+                dayState.clientTasks = tasks;
+                state.days[key] = dayState;
+                scheduleSave();
+              }
+            )
+          );
+
+          // Часы
+          const hoursSection = document.createElement("div");
+          hoursSection.className = "hours";
+          hoursSection.innerHTML = `<div class="hours-title">Часы</div>`;
+          const row = document.createElement("div");
+          row.className = "hours-row";
+
+          const hoursConfig = [
+            { key: "posting", label: "Постинг" },
+            { key: "content", label: "Контент" },
+            { key: "clients", label: "Клиенты" },
+          ];
+
+          hoursConfig.forEach(({ key: hKey, label }) => {
+            const field = document.createElement("div");
+            field.className = "hours-field";
+
+            const inputId = `hours-${key}-${hKey}`;
+
+            const l = document.createElement("label");
+            l.htmlFor = inputId;
+            l.textContent = label;
+            field.appendChild(l);
+
+            const input = document.createElement("input");
+            input.id = inputId;
+            input.type = "number";
+            input.min = "0";
+            input.step = "0.25";
+            input.value =
+              dayState.hours && dayState.hours[hKey] !== undefined
+                ? dayState.hours[hKey]
+                : "";
+            input.placeholder = "0";
+
+            // Фокусируем инпут при клике по всей “пилюле”,
+            // чтобы ввод цифр был максимально удобным.
+            field.addEventListener("click", (e) => {
+              if (e.target !== input) input.focus();
+            });
+
+            input.addEventListener("input", () => {
+              const value = input.value;
+              if (!dayState.hours) dayState.hours = {};
+              dayState.hours[hKey] = value;
+              state.days[key] = dayState;
+              scheduleSave();
+            });
+
+            field.appendChild(input);
+            row.appendChild(field);
+          });
+
+          hoursSection.appendChild(row);
+          col.appendChild(hoursSection);
+
+          gridEl.appendChild(col);
+        });
+      }
+
+      function createTasksSection(title, placeholderType, tasks, onChange) {
+        const section = document.createElement("section");
+        section.className = "section secondary";
+
+        const header = document.createElement("div");
+        header.className = "section-header";
+        const hTitle = document.createElement("div");
+        hTitle.className = "section-title";
+        hTitle.textContent = title;
+        header.appendChild(hTitle);
+
+        const chip = document.createElement("div");
+        chip.className = "chip";
+        chip.textContent = "Задачи";
+        header.appendChild(chip);
+        section.appendChild(header);
+
+        const tasksWrapper = document.createElement("div");
+        tasksWrapper.className = "tasks";
+
+        const list = document.createElement("ul");
+        list.className = "tasks-list";
+        tasksWrapper.appendChild(list);
+
+        const inputRow = document.createElement("div");
+        inputRow.className = "task-input-row";
+
+        const input = document.createElement("input");
+        input.type = "text";
+        input.placeholder = `Добавить ${placeholderType}…`;
+
+        const addButton = document.createElement("button");
+        addButton.type = "button";
+        addButton.textContent = "+";
+
+        function syncList() {
+          list.innerHTML = "";
+          tasks.forEach((task, index) => {
+            const li = document.createElement("li");
+            li.className = "task-item";
+            if (task.completed) li.classList.add("completed");
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = !!task.completed;
+
+            const label = document.createElement("span");
+            label.className = "task-label";
+            label.textContent = task.text || "";
+            if (task.completed) label.classList.add("completed");
+
+            const del = document.createElement("button");
+            del.className = "task-delete";
+            del.type = "button";
+            del.textContent = "×";
+
+            checkbox.addEventListener("change", () => {
+              tasks[index].completed = checkbox.checked;
+              onChange(tasks.slice());
+              syncList();
+            });
+
+            del.addEventListener("click", () => {
+              tasks.splice(index, 1);
+              onChange(tasks.slice());
+              syncList();
+            });
+
+            li.appendChild(checkbox);
+            li.appendChild(label);
+            li.appendChild(del);
+            list.appendChild(li);
+          });
+        }
+
+        function addTask() {
+          const text = input.value.trim();
+          if (!text) return;
+          tasks.push({ text, completed: false });
+          onChange(tasks.slice());
+          input.value = "";
+          syncList();
+        }
+
+        addButton.addEventListener("click", addTask);
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            addTask();
+          }
+        });
+
+        inputRow.appendChild(input);
+        inputRow.appendChild(addButton);
+        tasksWrapper.appendChild(tasksWrapper.firstChild);
+        tasksWrapper.appendChild(inputRow);
+        section.appendChild(tasksWrapper);
+
+        syncList();
+        return section;
+      }
+
+      function setupWeekSelector() {
+        const selector = document.getElementById("week-selector");
+        selector.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-shift]");
+          if (!btn) return;
+          const shift = Number(btn.dataset.shift || "0");
+          currentWeekStart = new Date(
+            currentWeekStart.getTime() + shift * 7 * 86400000
+          );
+          const weekId = getWeekId(currentWeekStart);
+          state = baseWeekState(weekId, currentWeekStart);
+          loadWeek(currentWeekStart);
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", () => {
+        currentWeekStart = getMonday(new Date());
+        setupWeekSelector();
+        const weekId = getWeekId(currentWeekStart);
+        state = baseWeekState(weekId, currentWeekStart);
+        loadWeek(currentWeekStart);
+      });
+    </script>
+  </body>
+</html>
+
